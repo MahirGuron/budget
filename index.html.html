@@ -1,0 +1,640 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Daily Budget">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="format-detection" content="telephone=no">
+<meta name="theme-color" content="#0b1020">
+<title>Daily Budget</title>
+<style>
+:root{
+  --bg:#0b1020; --card:#151b30; --card2:#1d2442; --text:#eef1ff; --muted:#8b93b8;
+  --accent:#6ee7b7; --amber:#fbbf24; --red:#f87171; --line:#252f52; --radius:20px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--text);
+  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;
+  -webkit-font-smoothing:antialiased}
+body{min-height:100vh;min-height:100dvh;padding:env(safe-area-inset-top) 16px env(safe-area-inset-bottom)}
+.wrap{max-width:520px;margin:0 auto;padding:8px 0 48px}
+header{display:flex;justify-content:space-between;align-items:center;padding:6px 4px 14px}
+h1{font-size:22px;margin:0;font-weight:700}
+.muted{color:var(--muted);font-size:13px}
+.iconbtn{background:var(--card);border:0;color:var(--text);width:42px;height:42px;border-radius:14px;font-size:18px;display:grid;place-items:center;cursor:pointer}
+.card{background:var(--card);border-radius:var(--radius);padding:18px;margin-bottom:14px}
+.label{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-bottom:6px}
+
+/* date nav */
+.datenav{display:flex;align-items:center;gap:8px;margin-bottom:14px}
+.datenav button{background:var(--card);border:0;color:var(--text);height:44px;min-width:44px;border-radius:14px;font-size:18px;cursor:pointer}
+.datenav button:disabled{opacity:.3}
+.datenav .center{flex:1;position:relative;height:44px;background:var(--card);border-radius:14px;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:16px}
+.datenav input[type=date]{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer;font-size:16px}
+
+/* available */
+.big{font-size:44px;font-weight:750;letter-spacing:-.02em;font-variant-numeric:tabular-nums;margin:2px 0 4px}
+.big.neg{color:var(--red)}
+.bar{height:12px;background:var(--card2);border-radius:999px;overflow:hidden;margin:14px 0 8px}
+.bar>div{height:100%;width:0;border-radius:999px;background:var(--accent);transition:width .35s,background .35s}
+.bar.warn>div{background:var(--amber)}
+.bar.danger>div{background:var(--red)}
+.row{display:flex;justify-content:space-between;gap:10px;font-size:14px;padding:4px 0}
+.row b{font-variant-numeric:tabular-nums}
+.alert{margin-top:10px;font-size:13px;padding:10px 12px;border-radius:12px;display:none}
+.alert.warn{display:block;background:rgba(251,191,36,.12);color:var(--amber)}
+.alert.danger{display:block;background:rgba(248,113,113,.12);color:var(--red)}
+
+/* form */
+form .fields{display:grid;grid-template-columns:1fr;gap:10px}
+input[type=text],input[type=number],input[type=date],input[type=file]{
+  width:100%;background:var(--card2);border:1px solid var(--line);color:var(--text);
+  border-radius:14px;padding:13px 14px;font-size:16px;font-family:inherit;outline:none}
+input:focus{border-color:var(--accent)}
+.btns{display:flex;gap:10px;margin-top:12px}
+.btn{flex:1;border:0;border-radius:14px;padding:14px;font-size:16px;font-weight:650;background:var(--accent);color:#06281c;cursor:pointer}
+.btn.ghost{background:var(--card2);color:var(--text)}
+.btn.danger{background:rgba(248,113,113,.15);color:var(--red)}
+.btn.small{flex:0 0 auto;padding:10px 14px;font-size:14px}
+
+/* list */
+.item{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 0;border-top:1px solid var(--line)}
+.item:first-child{border-top:0}
+.item .amt{font-weight:650;font-variant-numeric:tabular-nums}
+.item .note{font-size:14px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:180px}
+.item .acts{display:flex;gap:6px}
+.item .acts button{background:var(--card2);border:0;color:var(--text);border-radius:10px;padding:7px 10px;font-size:13px;cursor:pointer}
+.empty{color:var(--muted);text-align:center;padding:14px 0;font-size:14px}
+
+/* settings drawer */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.55);opacity:0;pointer-events:none;transition:opacity .25s;z-index:10}
+.overlay.open{opacity:1;pointer-events:auto}
+.drawer{position:fixed;left:0;right:0;bottom:0;max-height:88dvh;overflow:auto;background:var(--card);border-radius:24px 24px 0 0;
+  padding:18px 18px calc(18px + env(safe-area-inset-bottom));transform:translateY(102%);transition:transform .3s ease;z-index:11}
+.drawer.open{transform:translateY(0)}
+.drawer h2{font-size:18px;margin:0 0 14px}
+.drawer .group{margin-bottom:18px}
+.drawer .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%) translateY(20px);background:var(--card2);padding:10px 16px;border-radius:14px;font-size:14px;opacity:0;transition:.3s;pointer-events:none;z-index:20}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.confirmBox{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.6);z-index:30;padding:24px}
+.confirmBox.open{display:flex}
+.confirmCard{background:var(--card2);border-radius:20px;padding:20px;width:100%;max-width:340px}
+.confirmCard p{margin:0 0 16px;font-size:16px;line-height:1.4}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <div class="muted" id="monthLabel"></div>
+      <h1>Daily Budget</h1>
+    </div>
+    <button class="iconbtn" id="openSettings" aria-label="Settings">⚙︎</button>
+  </header>
+
+  <div class="datenav">
+    <button id="prevDay" aria-label="Previous day">&lt;</button>
+    <div class="center" id="dateLabel">
+      <span id="dateText"></span>
+      <input type="date" id="datePicker" aria-label="Pick a date">
+    </div>
+    <button id="nextDay" aria-label="Next day">&gt;</button>
+  </div>
+
+  <section class="card">
+    <div class="label">Available to spend</div>
+    <div class="big" id="available">$0.00</div>
+    <div class="muted" id="availableSub"></div>
+    <div class="bar" id="bar"><div id="barFill"></div></div>
+    <div class="row"><span class="muted">Spent this day</span><b id="daySpent">$0.00</b></div>
+    <div class="row"><span class="muted">Spent month-to-date</span><b id="mtdSpent">$0.00</b></div>
+    <div class="alert" id="alert"></div>
+  </section>
+
+  <section class="card">
+    <div class="label" id="formTitle">Log an expense</div>
+    <form id="expenseForm" autocomplete="off">
+      <div class="fields">
+        <input type="number" id="amount" inputmode="decimal" step="0.01" min="0" placeholder="Amount ($)" required>
+        <input type="text" id="note" maxlength="120" placeholder="What was it? (optional)">
+      </div>
+      <div class="btns">
+        <button type="button" class="btn ghost" id="cancelEdit" style="display:none">Cancel</button>
+        <button type="submit" class="btn" id="submitBtn">Add expense</button>
+      </div>
+    </form>
+  </section>
+
+  <section class="card">
+    <div class="label">Expenses on <span id="listDate"></span></div>
+    <div id="dayList"></div>
+  </section>
+
+  <section class="card">
+    <div class="label">Month at a glance</div>
+    <div class="row"><span class="muted">Monthly paycheck</span><b id="sumPay">$0.00</b></div>
+    <div class="row"><span class="muted">Safe monthly total</span><b id="sumSafe">$0.00</b></div>
+    <div class="row"><span class="muted" id="sumSavLabel">Going to savings</span><b id="sumSav">$0.00</b></div>
+  </section>
+</div>
+
+<!-- Settings drawer -->
+<div class="overlay" id="overlay"></div>
+<div class="drawer" id="drawer" role="dialog" aria-label="Settings">
+  <h2>Settings</h2>
+
+  <div class="group">
+    <div class="grid2">
+      <div>
+        <div class="label">Paycheck (1st)</div>
+        <input type="number" id="setPaycheck" inputmode="decimal" step="0.01" min="0" placeholder="0.00">
+      </div>
+      <div>
+        <div class="label">Daily allowance</div>
+        <input type="number" id="setAllowance" inputmode="decimal" step="0.01" min="0" placeholder="15">
+      </div>
+    </div>
+    <p class="muted" style="margin:10px 0 0">Paycheck applies to the month you're viewing. Allowance applies to every month.</p>
+  </div>
+
+  <div class="group">
+    <div class="label">Data</div>
+    <div class="grid2">
+      <button class="btn ghost" id="exportCsv">Export CSV</button>
+      <button class="btn ghost" id="backupJson">Backup JSON</button>
+    </div>
+    <div style="margin-top:10px">
+      <div class="label">Restore from backup</div>
+      <input type="file" id="restoreFile" accept="application/json,.json">
+    </div>
+  </div>
+
+  <div class="group">
+    <button class="btn danger" id="wipeAll" style="width:100%">Erase all data</button>
+  </div>
+  <button class="btn ghost" id="closeSettings" style="width:100%">Done</button>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<div class="confirmBox" id="confirmBox" role="alertdialog" aria-modal="true">
+  <div class="confirmCard">
+    <p id="confirmMsg"></p>
+    <div class="btns">
+      <button class="btn ghost" id="confirmNo">Cancel</button>
+      <button class="btn danger" id="confirmYes">Confirm</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  // ---------- Config ----------
+  const KEY = "dailyBudgetTracker.v1";
+  const SOFT_CAP = 40;
+  const DEFAULT_ALLOWANCE = 15;
+
+  // ---------- Helpers ----------
+  const money = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
+  const fmt = n => money.format(Math.round(n * 100) / 100);
+  const pad = n => String(n).padStart(2, "0");
+  const ymd = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  const parseYmd = s => { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d); };
+  const todayStr = () => ymd(new Date());
+  const monthKey = s => s.slice(0, 7);
+  const dayOfMonth = s => parseInt(s.slice(8, 10), 10);
+  const daysInMonth = ym => { const [y, m] = ym.split("-").map(Number); return new Date(y, m, 0).getDate(); };
+  const monthStart = ym => ym + "-01";
+  const round2 = n => Math.round(n * 100) / 100;
+  const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  const money2 = v => (isFinite(v) ? v : 0);
+
+  // ---------- State ----------
+  const blank = () => ({ allowance: DEFAULT_ALLOWANCE, months: {}, expenses: [] });
+
+  function load() {
+    try {
+      const raw = localStorage.getItem(KEY);
+      if (!raw) return blank();
+      const s = JSON.parse(raw);
+      return {
+        allowance: typeof s.allowance === "number" ? s.allowance : DEFAULT_ALLOWANCE,
+        months: s.months && typeof s.months === "object" ? s.months : {},
+        expenses: Array.isArray(s.expenses) ? s.expenses : []
+      };
+    } catch (e) {
+      return blank();
+    }
+  }
+
+  let state = load();
+  let selected = todayStr();
+  let editingId = null;
+
+  function save() {
+    try {
+      localStorage.setItem(KEY, JSON.stringify(state));
+    } catch (e) {
+      toast("Couldn't save — storage may be full. Export a backup.");
+    }
+  }
+
+  // ---------- Calculations ----------
+  function spentOnDay(dateStr) {
+    return round2(state.expenses.filter(e => e.date === dateStr)
+      .reduce((a, e) => a + e.amount, 0));
+  }
+  function spentThrough(dateStr) {
+    const mk = monthKey(dateStr);
+    return round2(state.expenses.filter(e => monthKey(e.date) === mk && e.date <= dateStr)
+      .reduce((a, e) => a + e.amount, 0));
+  }
+  // Rollover: (Daily Allowance × Day of Month) − Total spent so far this month
+  function available(dateStr) {
+    return round2(state.allowance * dayOfMonth(dateStr) - spentThrough(dateStr));
+  }
+  function paycheckFor(ym) {
+    return (state.months[ym] && state.months[ym].paycheck) || 0;
+  }
+
+  // ---------- Date navigation ----------
+  function bounds() {
+    const t = todayStr();
+    return { min: monthStart(monthKey(t)), max: t };
+  }
+  function clampSelected() {
+    const b = bounds();
+    if (selected < b.min) selected = b.min;
+    if (selected > b.max) selected = b.max;
+  }
+  function shift(days) {
+    const d = parseYmd(selected);
+    d.setDate(d.getDate() + days);
+    selected = ymd(d);
+    clampSelected();
+    editingId = null;
+    render();
+  }
+
+  // ---------- Rendering ----------
+  const $ = id => document.getElementById(id);
+
+  function render() {
+    clampSelected();
+    const t = todayStr();
+    const b = bounds();
+    const ym = monthKey(selected);
+    const d = dayOfMonth(selected);
+    const allow = state.allowance;
+
+    // Header / nav
+    const monthName = parseYmd(monthStart(ym)).toLocaleDateString("en-US", { month: "long", year: "numeric" });
+    $("monthLabel").textContent = monthName;
+    const dateText = selected === t ? "Today" : parseYmd(selected).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
+    $("dateText").textContent = dateText;
+    $("datePicker").value = selected;
+    $("datePicker").min = b.min;
+    $("datePicker").max = b.max;
+    $("prevDay").disabled = selected <= b.min;
+    $("nextDay").disabled = selected >= b.max;
+
+    // Available
+    const avail = available(selected);
+    const spentDay = spentOnDay(selected);
+    const thr = spentThrough(selected);
+    const budgetToDate = allow * d;
+
+    const availEl = $("available");
+    availEl.textContent = fmt(avail);
+    availEl.classList.toggle("neg", avail < 0);
+    $("availableSub").textContent =
+      `$${allow} × day ${d} = ${fmt(budgetToDate)} earned to date, minus ${fmt(thr)} spent`;
+
+    $("daySpent").textContent = fmt(spentDay);
+    $("mtdSpent").textContent = fmt(thr);
+
+    // Progress bar: month-to-date spend vs. allowance accrued so far
+    const pct = budgetToDate > 0 ? Math.min(100, (thr / budgetToDate) * 100) : (thr > 0 ? 100 : 0);
+    const bar = $("bar");
+    $("barFill").style.width = pct.toFixed(1) + "%";
+    const overCap = spentDay > SOFT_CAP;
+    const negative = avail < 0;
+    bar.classList.toggle("danger", negative);
+    bar.classList.toggle("warn", !negative && overCap);
+
+    const alertEl = $("alert");
+    alertEl.className = "alert";
+    if (negative) {
+      alertEl.classList.add("danger");
+      alertEl.textContent = `Over budget by ${fmt(-avail)} as of this day.`;
+    } else if (overCap) {
+      alertEl.classList.add("warn");
+      alertEl.textContent = `Spending today is over the ${fmt(SOFT_CAP)} daily soft cap, even though rollover covers it.`;
+    }
+
+    // Day list
+    $("listDate").textContent = dateText.toLowerCase() === "today" ? "today" : dateText;
+    const list = state.expenses
+      .filter(e => e.date === selected)
+      .sort((a, b2) => b2.amount - a.amount);
+    const wrap = $("dayList");
+    wrap.innerHTML = "";
+    if (!list.length) {
+      const em = document.createElement("div");
+      em.className = "empty";
+      em.textContent = "No expenses logged for this day.";
+      wrap.appendChild(em);
+    }
+    list.forEach(e => {
+      const row = document.createElement("div");
+      row.className = "item";
+      row.innerHTML = `
+        <div style="min-width:0">
+          <div class="amt"></div>
+          <div class="note"></div>
+        </div>
+        <div class="acts">
+          <button data-act="edit">Edit</button>
+          <button data-act="del">Delete</button>
+        </div>`;
+      row.querySelector(".amt").textContent = fmt(e.amount);
+      row.querySelector(".note").textContent = e.note || "—";
+      row.querySelector('[data-act="edit"]').onclick = () => startEdit(e.id);
+      row.querySelector('[data-act="del"]').onclick = () => removeExpense(e.id);
+      wrap.appendChild(row);
+    });
+
+    // Month summary
+    const pay = paycheckFor(ym);
+    const safe = round2(allow * daysInMonth(ym));
+    const savings = round2(pay - safe);
+    $("sumPay").textContent = fmt(pay);
+    $("sumSafe").textContent = fmt(safe);
+    $("sumSavLabel").textContent = savings >= 0 ? "Going to savings" : "Short of safe total";
+    $("sumSav").textContent = fmt(Math.abs(savings));
+    $("sumSav").style.color = savings >= 0 ? "var(--accent)" : "var(--red)";
+
+    // Settings inputs (only when drawer closed to avoid fighting typing)
+    if (!$("drawer").classList.contains("open")) {
+      $("setPaycheck").value = pay || "";
+      $("setAllowance").value = allow;
+    }
+  }
+
+  // ---------- Expense CRUD ----------
+  function resetForm() {
+    editingId = null;
+    $("expenseForm").reset();
+    $("formTitle").textContent = "Log an expense";
+    $("submitBtn").textContent = "Add expense";
+    $("cancelEdit").style.display = "none";
+  }
+
+  function startEdit(id) {
+    const e = state.expenses.find(x => x.id === id);
+    if (!e) return;
+    editingId = id;
+    $("amount").value = e.amount;
+    $("note").value = e.note || "";
+    $("formTitle").textContent = "Edit expense";
+    $("submitBtn").textContent = "Save changes";
+    $("cancelEdit").style.display = "";
+    $("amount").focus();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function removeExpense(id) {
+    const e = state.expenses.find(x => x.id === id);
+    if (!e) return;
+    askConfirm(`Delete ${fmt(e.amount)}${e.note ? " — " + e.note : ""}?`, () => {
+      state.expenses = state.expenses.filter(x => x.id !== id);
+      if (editingId === id) resetForm();
+      save();
+      render();
+      toast("Deleted");
+    }, "Delete");
+  }
+
+  $("expenseForm").addEventListener("submit", ev => {
+    ev.preventDefault();
+    const amount = round2(parseFloat($("amount").value));
+    if (!(amount > 0)) { toast("Enter an amount above $0"); return; }
+    const note = $("note").value.trim();
+
+    if (editingId) {
+      const e = state.expenses.find(x => x.id === editingId);
+      if (e) { e.amount = amount; e.note = note; }
+      toast("Updated");
+    } else {
+      state.expenses.push({ id: uid(), date: selected, amount, note });
+      toast("Added");
+    }
+    resetForm();
+    save();
+    render();
+  });
+
+  $("cancelEdit").addEventListener("click", () => { resetForm(); render(); });
+
+  // ---------- Navigation events ----------
+  $("prevDay").addEventListener("click", () => shift(-1));
+  $("nextDay").addEventListener("click", () => shift(1));
+  $("datePicker").addEventListener("change", e => {
+    if (!e.target.value) return;
+    selected = e.target.value;
+    clampSelected();
+    editingId = null;
+    resetForm();
+    render();
+  });
+
+  // Swipe between days
+  let sx = null, sy = null;
+  document.addEventListener("touchstart", e => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
+  document.addEventListener("touchend", e => {
+    if (sx === null || $("drawer").classList.contains("open")) return;
+    const dx = e.changedTouches[0].clientX - sx;
+    const dy = e.changedTouches[0].clientY - sy;
+    sx = null;
+    if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 1.5) shift(dx < 0 ? 1 : -1);
+  }, { passive: true });
+
+  // ---------- Settings drawer ----------
+  function openDrawer() {
+    $("drawer").classList.add("open");
+    $("overlay").classList.add("open");
+    $("setPaycheck").value = paycheckFor(monthKey(selected)) || "";
+    $("setAllowance").value = state.allowance;
+  }
+  function closeDrawer() {
+    $("drawer").classList.remove("open");
+    $("overlay").classList.remove("open");
+    render();
+  }
+  $("openSettings").addEventListener("click", openDrawer);
+  $("closeSettings").addEventListener("click", closeDrawer);
+  $("overlay").addEventListener("click", closeDrawer);
+
+  $("setPaycheck").addEventListener("change", e => {
+    const ym = monthKey(selected);
+    const v = round2(parseFloat(e.target.value));
+    state.months[ym] = Object.assign({}, state.months[ym], { paycheck: money2(v) });
+    save();
+    toast("Paycheck saved");
+  });
+  $("setAllowance").addEventListener("change", e => {
+    const v = round2(parseFloat(e.target.value));
+    if (v >= 0 && isFinite(v)) {
+      state.allowance = v;
+      save();
+      toast("Allowance saved");
+    }
+  });
+
+  // ---------- Export / Backup / Restore ----------
+  function download(name, mime, content) {
+    const blob = new Blob([content], { type: mime });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 1000);
+  }
+
+  $("exportCsv").addEventListener("click", () => {
+    const esc = s => `"${String(s).replace(/"/g, '""')}"`;
+    const rows = [["Date", "Amount", "Note"]];
+    [...state.expenses].sort((a, b) => a.date.localeCompare(b.date))
+      .forEach(e => rows.push([e.date, e.amount.toFixed(2), e.note || ""]));
+    const csv = rows.map(r => r.map(esc).join(",")).join("\n");
+    download(`budget-expenses-${todayStr()}.csv`, "text/csv", csv);
+    toast("CSV exported");
+  });
+
+  $("backupJson").addEventListener("click", () => {
+    const payload = { app: "daily-budget", version: 1, exportedAt: new Date().toISOString(), data: state };
+    download(`budget-backup-${todayStr()}.json`, "application/json", JSON.stringify(payload, null, 2));
+    toast("Backup downloaded");
+  });
+
+  $("restoreFile").addEventListener("change", e => {
+    const file = e.target.files && e.target.files[0];
+    e.target.value = "";
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const parsed = JSON.parse(reader.result);
+        const d = parsed.data || parsed;
+        if (!Array.isArray(d.expenses)) throw new Error("bad");
+        const clean = {
+          allowance: typeof d.allowance === "number" ? d.allowance : DEFAULT_ALLOWANCE,
+          months: d.months && typeof d.months === "object" ? d.months : {},
+          expenses: d.expenses
+            .filter(x => x && typeof x.date === "string" && typeof x.amount === "number")
+            .map(x => ({ id: x.id || uid(), date: x.date, amount: round2(x.amount), note: String(x.note || "") }))
+        };
+        askConfirm(`Replace current data with backup (${clean.expenses.length} expenses)?`, () => {
+          state = clean;
+          save();
+          resetForm();
+          closeDrawer();
+          toast("Restored");
+        }, "Replace");
+        return;
+      } catch (err) {
+        toast("That file isn't a valid backup");
+      }
+    };
+    reader.readAsText(file);
+  });
+
+  $("wipeAll").addEventListener("click", () => {
+    askConfirm("Erase ALL budget data on this device? Export a backup first.", () => {
+      state = blank();
+      save();
+      resetForm();
+      closeDrawer();
+      toast("All data erased");
+    }, "Erase");
+  });
+
+  // ---------- In-app confirm (native confirm() is blocked in some iOS/embedded contexts) ----------
+  let confirmYes = null;
+  function askConfirm(msg, onYes, yesLabel) {
+    $("confirmMsg").textContent = msg;
+    $("confirmYes").textContent = yesLabel || "Confirm";
+    confirmYes = onYes;
+    $("confirmBox").classList.add("open");
+  }
+  function closeConfirm() {
+    $("confirmBox").classList.remove("open");
+    confirmYes = null;
+  }
+  $("confirmNo").addEventListener("click", closeConfirm);
+  $("confirmBox").addEventListener("click", e => { if (e.target.id === "confirmBox") closeConfirm(); });
+  $("confirmYes").addEventListener("click", () => {
+    const fn = confirmYes;
+    closeConfirm();
+    if (fn) fn();
+  });
+
+  // ---------- Toast ----------
+  let toastTimer = null;
+  function toast(msg) {
+    const t = $("toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove("show"), 1800);
+  }
+
+  // ---------- Home-screen icon (generated PNG for iOS) ----------
+  function setAppIcon() {
+    try {
+      const c = document.createElement("canvas");
+      c.width = c.height = 180;
+      const g = c.getContext("2d");
+      const grad = g.createLinearGradient(0, 0, 180, 180);
+      grad.addColorStop(0, "#1f6f5c");
+      grad.addColorStop(1, "#0b1020");
+      g.fillStyle = grad;
+      g.fillRect(0, 0, 180, 180);
+      g.fillStyle = "#6ee7b7";
+      g.font = "bold 118px -apple-system, Helvetica, Arial, sans-serif";
+      g.textAlign = "center";
+      g.textBaseline = "middle";
+      g.fillText("$", 90, 98);
+      const link = document.createElement("link");
+      link.rel = "apple-touch-icon";
+      link.href = c.toDataURL("image/png");
+      document.head.appendChild(link);
+    } catch (e) { /* icon is optional */ }
+  }
+
+  // ---------- Boot ----------
+  setAppIcon();
+  // Keep "today" fresh if the app stays open past midnight
+  let lastToday = todayStr();
+  setInterval(() => {
+    const t = todayStr();
+    if (t !== lastToday) {
+      if (selected === lastToday) selected = t;
+      lastToday = t;
+      render();
+    }
+  }, 60000);
+
+  render();
+})();
+</script>
+</body>
+</html>
